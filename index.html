@@ -246,11 +246,26 @@ function musicLabel(){
   button.setAttribute('aria-pressed',String(playing));button.textContent=playing?'♫ Ⅱ':'♫ ▷';
   button.title=button.ariaLabel=playing?t('Pause music','暂停音乐'):t('Play bakery music','播放烘焙小曲');
 }
-$('#music').onclick=async()=>{
-  const score=$('#score');score.volume=.34;
-  if(score.paused){try{await score.play()}catch{}}else score.pause();
-  musicLabel();
+const score=$('#score');
+score.volume=.34;
+let musicWanted=localStorage.getItem('k7Music')!=='off';
+let waitingForGesture=musicWanted;
+function tryBakeryMusic(){
+  if(!musicWanted || !waitingForGesture) return;
+  score.play().then(()=>{waitingForGesture=false;musicLabel()},()=>musicLabel());
+}
+for(const event of ['playing','pause'])score.addEventListener(event,musicLabel);
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#music'))tryBakeryMusic();
+},true);
+$('#music').onclick=()=>{
+  if(score.paused){
+    musicWanted=true;waitingForGesture=true;localStorage.setItem('k7Music','on');tryBakeryMusic();
+  }else{
+    musicWanted=false;waitingForGesture=false;localStorage.setItem('k7Music','off');score.pause();
+  }
 };
+tryBakeryMusic();
 function active() {
   const id=['about','order','review'].filter(id=>document.getElementById(id).getBoundingClientRect().top<innerHeight*.48).pop()||'about';
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id));
